@@ -1,0 +1,174 @@
+# ReelToBuild — Stratégie trafic : de 10 à 1 000 visites/jour en 7 jours
+
+*Analyse du 11 décembre 2026 — site https://reeltobuild.com (projet Vercel `reeltobuild`)*
+
+---
+
+## 0. La vérité d'abord
+
+- **Le SEO ne fera pas x100 en 7 jours.** Une page neuve met en général 2 à 8 semaines à se classer. On répare le SEO cette semaine pour le mois prochain, pas pour les 7 jours.
+- **1 000 visites/jour en J+7 viendront de 3 sources rapides** : (1) contenu vidéo court qui montre l'outil, (2) communautés bricolage/déco et lancements, (3) publicité payante, **le seul levier garanti**.
+- **Aujourd'hui tu ne peux pas mesurer.** J'ai vérifié : *Vercel Web Analytics n'est pas activé* sur le projet `reeltobuild`, et aucun script d'analytics n'est présent dans le HTML. Le « 10 visites/jour » n'est donc pas mesuré de façon fiable. **Action n°1 = mesurer.**
+
+### Objectif chiffré à J+7 (1 000 visites/jour)
+
+| Canal | Visites/jour visées à J+7 | Fiabilité |
+|---|---|---|
+| Pub payante (Meta Reels + Pinterest Ads, ciblage FR) | 400 | Élevée (on achète le clic) |
+| Vidéos courtes organiques (TikTok, Reels, Shorts) | 200 | Variable (une vidéo peut faire 0 ou 5 000) |
+| Communautés (Reddit, groupes Facebook, forums) | 150 | Moyenne |
+| Créateurs DIY / partenariats | 100 | Moyenne |
+| Pinterest organique | 60 | Monte lentement, dure longtemps |
+| Lancements (Product Hunt, Indie Hackers, LinkedIn/X) | 50 + pics | Ponctuel |
+| SEO (Google/Bing) | 40 | Faible à 7 jours, fort à 60 jours |
+| **Total** | **≈ 1 000** | |
+
+---
+
+## 1. Ce que j'ai trouvé sur le site
+
+### Points forts (à exploiter)
+- **Une promesse très visuelle et virale** : « colle le lien d'un TikTok, d'un Reel, d'un YouTube ou d'un Pin → liste du matériel et quantités pour TES dimensions, avec les magasins ». Ça se montre en 10 secondes de vidéo.
+- **Gratuit, sans compte.** Pas de friction : parfait pour la pub et le bouche-à-oreille.
+- **Boucle de partage déjà codée** : « Envoyer la liste », « Partager ce projet (Story / Reel / Pin) », « Créer ma carte Pinterest ». C'est le moteur de croissance du site, encore sous-utilisé.
+- **6 guides de calcul en français** (peinture, carrelage, placo, parquet, papier peint, terrasse), avec réponse courte en haut : très bon format pour Google et pour les IA.
+- Bases techniques correctes : HTTPS, redirection www → racine, `canonical`, balises Open Graph avec image 1200×630, `robots.txt` et `sitemap.xml`, données structurées JSON-LD (WebSite, Organization, WebApplication), pages rapides (≈0,3–0,9 s).
+
+### Problèmes qui freinent le trafic (par ordre de gravité)
+
+1. **Pas d'analytics** (confirmé via l'API Vercel : `web_analytics_not_enabled`). Impossible de savoir quel canal marche.
+2. **Langue choisie selon l'IP, sur la même URL, sans `hreflang`.**
+   - Le JSON-LD annonce 5 langues (fr, es, pt, en, de) mais il n'existe qu'**une URL par page** (`/fr` et `/en` → 404).
+   - Depuis les États-Unis (là où Google explore), même avec `Accept-Language: fr` et un user-agent Googlebot, le site sert l'interface **anglaise** avec `<html lang="en">`.
+   - Résultat : Google voit des pages **mélangées** (contenu français + menus anglais), par exemple le titre « Comment peindre un mur ? (Castorama): supply list and quantities ». Il ne sait ni quelle langue classer ni pour quel pays. **C'est le plus gros frein SEO.**
+3. **Très peu de pages indexables** : 34 URL dans le sitemap, dont seulement 12 projets et 4 idées Pinterest. Chaque analyse de vidéo pourrait devenir une page, mais aujourd'hui presque rien n'est publié.
+4. **La page d'accueil est en anglais** pour Google (« Got a DIY tutorial? We'll make your list. »), alors que le public visé, les guides et la page À propos sont en français.
+5. **La page `/pro` est trop mince** (≈190 mots) : il manque des preuves, des exemples et des chiffres pour les marques et créateurs.
+
+---
+
+## 2. Correctifs techniques — Jour 1 (≈ une demi-journée de dev)
+
+> Le code de ReelToBuild n'est pas dans ce dépôt (`profound-pme-saas` contient VisiIA). Ces changements se font dans le dépôt du projet Vercel `reeltobuild`.
+
+1. **Mesurer**
+   - Activer Vercel Web Analytics (Projet → Analytics → Enable) et ajouter `<Analytics />` de `@vercel/analytics`.
+   - Ajouter des événements : `analyse_lancee`, `liste_affichee`, `clic_magasin`, `partage`.
+   - **Mettre des UTM sur chaque lien posté** : `?utm_source=tiktok&utm_medium=organic&utm_campaign=j1`.
+   - Créer Google Search Console et Bing Webmaster Tools, soumettre le sitemap, puis activer IndexNow (indexation Bing quasi immédiate).
+2. **Langue (le plus important pour Google)**
+   - Mettre le français par défaut sur le domaine racine.
+   - Créer des URL par langue (`/en/...`, `/es/...`) et ajouter `<link rel="alternate" hreflang="…">` avec `x-default`.
+   - Mettre `<html lang>` en accord avec la langue de la page.
+   - Ne plus changer la langue selon l'IP sur une même URL : proposer la bonne langue avec une bannière à la place.
+3. **Pages de projets en masse (SEO programmatique)**
+   - Chaque analyse publique ou d'exemple devient une page `/projet/...` indexable, ajoutée automatiquement au sitemap.
+   - Viser **100 à 300 pages de qualité** cette semaine, sur les tutoriels FR les plus vus (Castorama, Leroy Merlin, créateurs DIY), avec une liste unique, des quantités et un résumé.
+   - Ajouter le schéma `HowTo` et `ItemList` sur ces pages.
+4. **Partage viral**
+   - Les cartes Pinterest, Stories et listes partagées affichent « Liste faite avec ReelToBuild.com », avec un lien et des UTM.
+   - Ajouter un bouton « Envoyer la liste par WhatsApp » (beaucoup utilisé pour partager une liste de courses avec son conjoint ou un artisan).
+
+---
+
+## 3. Plan jour par jour
+
+### J1 — Fondations
+- Faire les correctifs de la section 2.1 (analytics et UTM) **avant toute promotion**. Lancer le chantier langue (2.2).
+- Créer ou optimiser les comptes **TikTok, Instagram, YouTube Shorts et Pinterest** @reeltobuild, avec le lien en bio (UTM).
+- Préparer **10 vidéos** au format « démo » (voir section 4).
+- Lancer la pub (section 5) avec un petit budget de test.
+
+### J2 — Vidéo courte et premiers tests de pub
+- Publier **3 vidéos/jour** sur TikTok, Reels et Shorts (les mêmes vidéos sur les 3 plateformes).
+- Créer **20 épingles Pinterest** à partir des 12 projets et des 6 guides (format 1000×1500, titre « Liste de matériel : … »).
+- Pub : garder les 2 visuels les plus performants, couper les autres.
+
+### J3 — Communautés
+- Poster une **démo utile, pas une publicité**, dans :
+  - Reddit : r/bricolage, r/renovation, r/france (fil du jour), r/DIY, r/HomeImprovement (EN), r/SideProject ;
+  - groupes Facebook « Bricolage / Rénovation maison / Déco petit budget » (beaucoup comptent plus de 100 000 membres) ;
+  - forums bricolage FR.
+- Méthode « **je te fais ta liste** » : répondre aux posts « quoi acheter pour… ? » avec la liste générée et son lien. C'est le meilleur taux de conversion.
+- Respecter le règlement de chaque groupe : demander à l'admin avant de poster un lien.
+
+### J4 — Créateurs
+- Contacter **30 micro-créateurs DIY/déco FR** (5 000 à 100 000 abonnés) par message privé et e-mail.
+- Leur proposer, gratuitement, **leur page « liste de matériel » prête**, avec leurs propres liens affiliés (l'offre existe déjà sur `/pro`).
+- Leur argument : « tes abonnés te demandent tous la liste en commentaire, mets ce lien dans ta bio ou en commentaire épinglé ».
+- Résultat attendu : 3 à 5 créateurs qui acceptent, soit +50 à 300 visites par post.
+
+### J5 — Lancement
+- Publier sur Product Hunt (à 00:01 heure du Pacifique), Indie Hackers, Hacker News (« Show HN »), BetaList, et dans les annuaires d'outils IA (There's An AI For That, Futurepedia…).
+- Faire un post LinkedIn et X « build in public » avec les chiffres réels de la semaine (les gens adorent).
+
+### J6 — Accélérer ce qui marche
+- Lire les analytics par `utm_source`. **Doubler le budget et la fréquence du canal le plus rentable, couper le pire.**
+- Refaire en 3 variantes la vidéo qui a le mieux marché (même idée, autre projet).
+
+### J7 — Viralité et rétention
+- Lancer un défi : « Envoie-nous ton Reel déco, on te fait la liste en commentaire ». Ça génère des commentaires, donc de la portée, donc des visites.
+- Faire le bilan et le plan pour les semaines 2 à 4 (SEO programmatique et nouveaux guides).
+
+---
+
+## 4. Le contenu vidéo qui ramène du trafic
+
+**Format gagnant (15–25 s), à décliner à l'infini :**
+1. Montrer un Reel ou TikTok déco viral (avec crédit au créateur) : « Tu veux refaire ça ? »
+2. Copier le lien, puis le coller dans ReelToBuild (enregistrement d'écran).
+3. La liste apparaît : « 44 articles, 312 €, chez Leroy Merlin/Castorama ».
+4. Texte final : « Lien en bio, c'est gratuit ».
+
+**10 idées de vidéos :**
+1. « Combien coûte VRAIMENT ce WC tropical vu sur Pinterest ? » (projet existant, 44 articles)
+2. « J'ai collé un TikTok déco et l'IA m'a fait ma liste de courses »
+3. « Ne pars plus chez Leroy Merlin sans ça »
+4. « Peindre une chambre : combien de litres ? Réponse en 5 s »
+5. « Le budget réel d'une terrasse en bois de 15 m² »
+6. « Faire soi-même ou appeler un artisan ? » (l'outil compare les deux)
+7. « Carrelage : la formule que les vendeurs ne te donnent pas »
+8. « POV : ton copain te montre un Reel et dit "on fait ça ce week-end" »
+9. « Cette étagère TikTok coûte combien à reproduire ? »
+10. « Raccourci iPhone : partage un Reel → liste en 1 tap » (page `/raccourci` existante)
+
+**Hashtags FR :** #bricolage #diy #renovation #deco #decointerieur #homemade #leroymerlin #castorama #astucebricolage
+
+---
+
+## 5. Publicité — le levier garanti
+
+| Plateforme | Pourquoi | CPC estimé FR (à vérifier dès J2) | Budget pour ≈ 400 visites/jour |
+|---|---|---|---|
+| Meta (Reels Instagram et Facebook) | Le public DIY/déco y est, et le format vidéo démo fonctionne | 0,10–0,35 € | 40–140 €/jour |
+| Pinterest Ads | Les gens y cherchent justement des projets à faire | 0,10–0,30 € | complément de 20–50 €/jour |
+| TikTok Ads (Spark Ads) | Boost des vidéos organiques qui marchent déjà | 0,05–0,25 € | à tester avec 20 €/jour |
+
+- **Budget total sur 7 jours : environ 400 à 900 €** pour tenir ~400 visites/jour payées à partir de J3.
+- Ces CPC sont des ordres de grandeur, pas des garanties : se fier aux chiffres réels dès J2.
+- **Ciblage** : France, 25–55 ans, intérêts bricolage, rénovation, décoration, Leroy Merlin, Castorama, IKEA, propriétaires récents.
+- **Objectif de campagne** : « Trafic », optimisé pour « Vues de page de destination » (pas « clics sur le lien »).
+- **Page d'atterrissage** : une page projet avec la liste déjà calculée (effet waouh immédiat), plutôt que l'accueil vide.
+- **Règle d'arrêt** : couper toute pub dont le CPC dépasse 0,40 € après 300 impressions de test.
+
+---
+
+## 6. Suivi quotidien (5 minutes par jour)
+
+| Indicateur | Où le voir | Cible J7 |
+|---|---|---|
+| Visiteurs/jour | Vercel Analytics | 1 000 |
+| Visites par source (`utm_source`) | Vercel Analytics → UTM | 5 canaux actifs |
+| % de visiteurs qui lancent une analyse | événement `analyse_lancee` | > 25 % |
+| Partages / visiteurs | événement `partage` | > 3 % (boucle virale) |
+| Pages indexées | Search Console | 100+ |
+| Coût par visite payante | Meta et Pinterest Ads | < 0,25 € |
+
+---
+
+## 7. Après J7 : rendre le trafic durable (semaines 2 à 8)
+
+- **SEO programmatique** : 1 000+ pages « liste de matériel + quantités » pour les tutoriels FR les plus populaires.
+- **30 nouveaux guides de calcul**, un par requête FR à fort volume : béton/dalle, enduit, isolation des combles, lambris, gravier, pavés, clôture, laine de verre, plinthes, joint silicone, etc. Chacun avec sa réponse courte en tête, ce qui le rend aussi citable par les IA (ChatGPT, Perplexity, Google AI Overviews).
+- **Versions EN/ES/DE propres** grâce au `hreflang` : multiplier les marchés sans créer de nouveau contenu.
+- **Affiliation magasins** (Amazon, ManoMano, Leroy Merlin) : rentabiliser le trafic pour financer la pub.
