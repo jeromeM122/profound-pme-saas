@@ -172,3 +172,131 @@
 - **30 nouveaux guides de calcul**, un par requête FR à fort volume : béton/dalle, enduit, isolation des combles, lambris, gravier, pavés, clôture, laine de verre, plinthes, joint silicone, etc. Chacun avec sa réponse courte en tête, ce qui le rend aussi citable par les IA (ChatGPT, Perplexity, Google AI Overviews).
 - **Versions EN/ES/DE propres** grâce au `hreflang` : multiplier les marchés sans créer de nouveau contenu.
 - **Affiliation magasins** (Amazon, ManoMano, Leroy Merlin) : rentabiliser le trafic pour financer la pub.
+
+---
+
+## 8. Sécurité et conformité : à demander à Claude Code dans VS Code
+
+*Ajouté le 12/12/2026, à partir de 3 vidéos TikTok sur le lancement d'un site fait avec l'IA :*
+- *@buildwithmathias : « 20 choses à vérifier avant de lancer ton site » ;*
+- *@saas_builders : « 20 protections contre les hackers » ;*
+- *@abyane_nb : « les pièges juridiques avant ta première vente ».*
+
+### 8.1 Ce que j'ai vérifié de l'extérieur sur reeltobuild.com
+
+**Déjà en place (bravo, peu de sites font aussi bien) :**
+
+| Point des vidéos | État sur reeltobuild.com |
+|---|---|
+| HTTPS forcé | ✅ HSTS 2 ans + `preload`, redirection http → https |
+| Protection XSS et clickjacking | ✅ CSP stricte avec nonce et `strict-dynamic`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff` |
+| En-têtes de confidentialité | ✅ `Referrer-Policy`, `Permissions-Policy` (caméra, micro et géolocalisation coupés) |
+| Polices Google chargées depuis les serveurs de Google (condamnation à Munich, 100 €) | ✅ Aucune police externe (`font-src 'self'`) |
+| Anti-spam / anti-bot | ✅ Cloudflare Turnstile présent dans la CSP |
+| Vidéos YouTube | ✅ Domaine `youtube-nocookie.com` (sans cookies) |
+| Page 404 personnalisée, favicon, image réseaux, sitemap + robots.txt | ✅ |
+| Mentions légales, confidentialité, CGU | ✅ Pages présentes ; affiliation Amazon déclarée ; hébergeur indiqué |
+| Fichiers sensibles exposés (`/.env`, `/.git/config`) | ✅ 404 |
+| Pages privées (`/admin`, `/tester`, `/list`) | ✅ `noindex` |
+| Bannière cookies | ✅ Probablement inutile : aucun traceur tiers détecté (à confirmer après l'ajout des analytics) |
+
+**Points d'attention trouvés :**
+1. 🔴 **`/admin` accepte un « code administrateur » de secours dans le champ mot de passe** (c'est écrit sur la page). Un secret unique et partagé est la cible n°1 des attaques par force brute. Le texte annonce en plus son existence aux attaquants.
+2. 🟠 **Images de créateurs Pinterest et YouTube republiées** sur les pages `/idees` et `/projet`. La vidéo @abyane_nb cite 9 000 € de condamnation pour une seule photo utilisée sans autorisation. Le bouton « Vous êtes l'auteur et voulez la retirer ? » réduit le risque sans l'annuler : préférer l'intégration officielle (embed) ou une vignette avec lien, plutôt qu'une copie de l'image.
+3. 🟠 **« Site édité par un particulier, à titre non professionnel »** alors que le site perçoit des commissions d'affiliation et propose une offre `/pro`. Dès qu'il y a un revenu régulier, un statut (micro-entreprise par exemple) et une identification complète deviennent probablement nécessaires. **À valider avec un juriste ou un expert-comptable**, je ne peux pas trancher.
+4. 🟠 **Analytics à venir (section 2)** : ne jamais activer l'enregistrement de session (« session replay ») sans masquer les champs. La vidéo montre `maskAllInputs: false`, ce qui enregistre les mots de passe en clair. Vercel Web Analytics, sans cookies, évite le sujet.
+5. 🟡 **Âge et consentement** : si une inscription ou une newsletter arrive, prévoir l'accord parental pour les moins de 15 ans (France) et ne pas pré-cocher de case marketing.
+6. 🟡 **Futurs e-mails ou offre Pro payante** : lien de désinscription obligatoire dans chaque e-mail. Si un abonnement est lancé, le bouton doit dire « Commande avec obligation de paiement ». Sans information sur le délai de rétractation de 14 jours, ce délai passe à 12 mois.
+
+Tout ce qui se passe **côté serveur** (API, base de données, clés, dépendances) ne se voit pas de l'extérieur. C'est le rôle du prompt ci-dessous.
+
+### 8.2 Prompt à coller dans Claude Code (VS Code), à la racine du projet ReelToBuild
+
+> Copie-colle tel quel. Il demande d'abord un rapport, puis des corrections par petits lots que tu valides.
+
+```text
+Tu es auditeur sécurité et conformité (France/UE) sur ce projet Next.js déployé sur Vercel : reeltobuild.com.
+Le site est déjà en ligne. Étape 1 : AUDIT SEUL, sans rien modifier.
+Rends un rapport SECURITY_AUDIT.md avec, pour chaque point : OK / À corriger / Non applicable,
+le fichier et la ligne concernés, la gravité (critique/haute/moyenne/basse) et le correctif proposé.
+
+Déjà vérifié de l'extérieur (ne pas refaire, sauf régression) : HSTS, CSP avec nonce, X-Frame-Options,
+Referrer-Policy, Permissions-Policy, Turnstile, 404 custom, aucune police Google externe.
+
+A. Accès et admin
+1. /admin : supprime le « code administrateur de secours » accepté dans le champ mot de passe,
+   ou remplace-le par un vrai 2e facteur (TOTP ou lien magique). Retire le texte qui l'annonce.
+2. Mots de passe hachés (argon2id ou bcrypt), jamais stockés ni journalisés en clair.
+3. Limite de tentatives de connexion par IP et par compte (/admin, /tester), avec délai croissant.
+4. Cookies de session : HttpOnly, Secure, SameSite=Lax/Strict, durée limitée, rotation à la connexion.
+5. Protection CSRF sur toutes les routes qui modifient des données (POST/PUT/DELETE, server actions).
+6. Chaque route /api et chaque server action vérifie côté serveur l'authentification ET l'autorisation
+   (un utilisateur ne voit que ses propres données : listes, projets, pages créateur).
+   Les routes /admin sont protégées par le middleware ET dans le handler.
+
+B. Secrets et clés API
+7. Aucune clé (LLM, YouTube, TikTok, Pinterest, Amazon/affiliation, Google Cloud Storage, Cloudflare)
+   n'est exposée au navigateur : cherche NEXT_PUBLIC_* sensibles, les clés en dur, et les appels
+   aux API payantes faits depuis le front.
+8. Analyse tout l'historique Git à la recherche de secrets (gitleaks ou trufflehog). Liste les clés
+   à révoquer et à régénérer. Vérifie .gitignore (.env*, *.pem).
+9. Bucket storage.googleapis.com : pas de lecture/écriture publique non voulue. URL signées à durée
+   courte pour les envois de fichiers.
+
+C. Entrées et API (point critique : le site lit des URL et des vidéos envoyées par les visiteurs)
+10. Validation côté serveur (zod) de chaque entrée : URL, dimensions, textes, formulaire /pro.
+11. Protection SSRF sur l'analyse de liens : liste blanche des domaines (youtube, tiktok, instagram,
+    pinterest), refus des IP privées/locales/metadata (169.254.169.254, 10/8, 127/8…), redirections
+    limitées et revérifiées, délai d'attente et taille maximale.
+12. Envois de fichiers (« importer une vidéo ou des photos ») : taille max, type vérifié par le contenu
+    (et pas seulement par l'extension), nom aléatoire, pas d'exécution, suppression après analyse.
+13. Injection de prompt : le texte d'une vidéo ou d'une légende ne doit jamais pouvoir modifier les
+    instructions système du LLM ni déclencher d'action. La sortie du LLM est validée par un schéma.
+14. Limite de débit et quotas sur /api/teaser et sur toutes les routes qui appellent le LLM
+    (par IP + empreinte, et Turnstile au-delà d'un seuil), avec un plafond de coût journalier global
+    pour éviter une facture énorme si un bot attaque.
+15. Requêtes SQL/ORM paramétrées uniquement ; aucune construction de requête par concaténation.
+16. XSS : pas de dangerouslySetInnerHTML avec des données externes (titres de vidéos, légendes Pinterest,
+    noms de créateurs) sans les nettoyer (DOMPurify ou équivalent).
+17. Liens magasins et affiliés : seulement vers des domaines en liste blanche (pas de redirection
+    ouverte), rel="sponsored noopener noreferrer".
+18. Prix et commissions recalculés côté serveur, jamais repris tels que le client les envoie.
+
+D. Dépendances et configuration
+19. npm audit / pnpm audit : corrige les failles hautes et critiques. Supprime les paquets inutiles.
+    Next.js à jour (failles connues du middleware).
+20. Vercel : pas de source maps publiques en production, poweredByHeader: false, Deployment
+    Protection activée sur les previews, variables d'environnement séparées par environnement.
+21. Les messages d'erreur ne renvoient ni stack trace ni requête SQL au navigateur.
+22. Journalisation des connexions admin et des erreurs, sans données personnelles en clair.
+
+E. Conformité France/UE (RGPD, CNIL, code de la consommation)
+23. Analytics : Vercel Web Analytics (sans cookies). Si un outil de replay ou de heatmap est ajouté,
+    masquer toutes les saisies (maskAllInputs: true) et demander le consentement.
+24. Inventaire des cookies et stockages locaux (localStorage de « Ma liste ») : bannière seulement si
+    un traceur non exempté existe. Mettre la politique de confidentialité à jour en conséquence.
+25. Formulaire /pro : case marketing jamais pré-cochée, consentement séparé, durée de conservation
+    indiquée, pas de collecte inutile.
+26. Si inscription ou newsletter : âge vérifié (< 15 ans = accord parental), lien de désinscription
+    dans chaque e-mail, double opt-in.
+27. Si paiement ou abonnement : bouton « Commande avec obligation de paiement », information sur le
+    droit de rétractation de 14 jours (sinon il passe à 12 mois), récapitulatif avant paiement,
+    résiliation en 3 clics.
+28. Images tierces (Pinterest, YouTube) : liste les endroits où une image de créateur est copiée ou
+    re-servie et propose de la remplacer par l'embed officiel, une vignette liée ou une image générée.
+    Garde le formulaire de retrait.
+29. Mentions légales : signale si le statut « particulier non professionnel » est incohérent avec les
+    revenus d'affiliation et l'offre /pro (à valider avec un humain, ne rien inventer).
+
+Étape 2 : quand je valide le rapport, corrige par lots (critique → basse), un commit par lot,
+avec des tests pour chaque correctif (auth, rate limit, SSRF, validation). Ne désactive aucun test.
+Étape 3 : re-teste tout et mets à jour SECURITY_AUDIT.md avec « corrigé / reste à faire ».
+```
+
+### 8.3 Ordre conseillé (à caser dans le plan des 7 jours)
+- **J1, avant de lancer la pub** : lots A1, A3, C11, C14. Une campagne qui envoie 1 000 visites par jour attire aussi des bots, qui peuvent faire exploser la facture du LLM.
+- **J2–J3** : lots B (secrets) et D (dépendances).
+- **J4–J7** : lot E (conformité), avant de démarcher les créateurs et les marques sur `/pro`.
+
+### 8.4 Points des vidéos déjà couverts par la partie SEO
+Meta title, image réseaux, sitemap, textes alternatifs des images, vitesse, responsive, outil d'analytics (section 2) : rien à ajouter. Le contraste et les liens cassés sont à faire contrôler par Claude Code avec un audit Lighthouse.
