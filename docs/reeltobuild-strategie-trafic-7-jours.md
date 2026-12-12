@@ -300,3 +300,91 @@ avec des tests pour chaque correctif (auth, rate limit, SSRF, validation). Ne d�
 
 ### 8.4 Points des vidéos déjà couverts par la partie SEO
 Meta title, image réseaux, sitemap, textes alternatifs des images, vitesse, responsive, outil d'analytics (section 2) : rien à ajouter. Le contraste et les liens cassés sont à faire contrôler par Claude Code avec un audit Lighthouse.
+
+---
+
+## 9. Prompt SEO et mesure pour Claude Code (complément du prompt sécurité)
+
+> Le prompt de la section 8.2 ne couvre que la sécurité et la conformité. Celui-ci reprend les correctifs SEO et de mesure des sections 1 et 2. À lancer **avant** le prompt sécurité : la mesure doit être en place avant la pub.
+
+```text
+Tu es expert SEO technique sur ce projet Next.js déployé sur Vercel : reeltobuild.com.
+Public principal : France. Le site existe aussi en en, es, pt, de.
+Étape 1 : AUDIT SEUL, sans rien modifier. Rends SEO_AUDIT.md avec, pour chaque point :
+OK / À corriger, fichier et ligne, impact (fort/moyen/faible) et correctif proposé.
+
+Constats déjà faits de l'extérieur, à confirmer dans le code :
+- La langue est choisie selon l'IP (ou le pays) sur une même URL. Il n'y a pas d'URL par langue
+  (/fr et /en renvoient 404) ni de hreflang, et <html lang="en"> est servi même sur les pages
+  françaises. Google, qui explore depuis les États-Unis, voit donc l'interface anglaise autour d'un
+  contenu français (ex. titre « Comment peindre un mur ? (Castorama): supply list and quantities »).
+- Le JSON-LD WebSite annonce 5 langues alors qu'une seule version est indexable.
+- La page d'accueil est en anglais pour Google.
+- Le sitemap ne contient que 34 URL (12 projets, 4 idées, 6 guides).
+- Vercel Web Analytics n'est pas activé et aucun outil de mesure n'est présent.
+- La page /pro est mince (≈190 mots).
+
+A. Mesure (priorité J1)
+1. Installer @vercel/analytics (<Analytics />) et @vercel/speed-insights. Pas de cookies, pas de replay.
+2. Événements personnalisés : analyse_lancee, liste_affichee, clic_magasin (avec le magasin),
+   partage (avec le canal), formulaire_pro_envoye.
+3. Conserver les paramètres UTM à travers la navigation, et les ajouter automatiquement aux liens
+   partagés (cartes Pinterest, Story/Reel, « Envoyer la liste ») : utm_source=share&utm_medium=<canal>.
+
+B. Langues et internationalisation (impact le plus fort)
+4. Français par défaut sur le domaine racine (/, /guides, /projet, /idees…).
+5. Préfixes de langue pour les autres versions : /en, /es, /pt, /de (routing i18n de Next.js
+   ou middleware), avec des slugs traduits quand le contenu l'est.
+6. Sur chaque page : <link rel="alternate" hreflang="fr|en|es|pt|de|x-default">, un canonical
+   propre à chaque langue, et <html lang> correct, générés côté serveur.
+7. Ne plus changer la langue du contenu selon l'IP sur une URL donnée. À la place, proposer une
+   bannière « Voir le site en … ». Le pays (pour les magasins et les unités) peut rester détecté,
+   mais séparément de la langue.
+8. Ne jamais mélanger les langues : titres, meta descriptions, menus, fil d'Ariane, boutons et
+   schéma JSON-LD (inLanguage) dans la langue de la page.
+9. Sitemap multilingue avec des entrées xhtml:link hreflang, ou un sitemap par langue + index.
+
+C. Pages indexables (SEO programmatique)
+10. Chaque analyse publique ou d'exemple devient une page /projet/<slug> indexable, ajoutée
+    automatiquement au sitemap (lastmod réel). Seuil de qualité : liste unique, au moins 150 mots
+    de texte utile (résumé, étapes, budget, difficulté) ; sinon noindex.
+11. Prévoir la génération de 100 à 300 pages à partir des tutoriels FR les plus vus
+    (Castorama, Leroy Merlin, créateurs DIY), via un script relançable et un statut brouillon/publié.
+12. Données structurées par type de page : HowTo (étapes, outils, fournitures, coût estimé)
+    et ItemList sur /projet et /idees ; FAQPage sur les guides ; BreadcrumbList partout.
+    Valider avec le Rich Results Test.
+13. Maillage interne : sur chaque projet, liens vers 3 à 6 projets similaires et vers le guide de
+    calcul concerné ; sur chaque guide, liens vers les projets qui l'utilisent.
+14. Préparer un gabarit pour ajouter facilement de nouveaux guides de calcul (béton/dalle, enduit,
+    isolation des combles, lambris, gravier, pavés, clôture, plinthes…) : réponse courte en tête,
+    méthode, exemple chiffré, erreurs à éviter, calculateur, FAQ.
+15. Page d'accueil en français pour la version FR : H1 et texte qui contiennent les requêtes cibles
+    (« liste de matériel », « calcul quantités bricolage », « liste de courses travaux »).
+16. Étoffer /pro (≥ 600 mots) : exemples concrets, captures, chiffres, FAQ, cas créateurs et marques.
+
+D. Technique et indexation
+17. Ajouter le protocole IndexNow (clé + ping à chaque nouvelle page) pour Bing et Yandex.
+18. Préparer la vérification Google Search Console et Bing Webmaster (balise meta ou fichier),
+    sans y mettre de secret.
+19. Image Open Graph propre à chaque projet et guide (titre + visuel), dans la bonne langue.
+20. Core Web Vitals : vérifier LCP, CLS et INP sur l'accueil, un guide et un projet (Lighthouse
+    mobile). Images en next/image avec alt descriptif dans la langue de la page.
+21. Contrôler les liens cassés internes et externes, les redirections en chaîne, et les pages
+    orphelines (absentes du maillage et du sitemap).
+22. robots.txt : garder /admin, /api, /share, /tester, /list exclus ; vérifier qu'aucune page utile
+    n'est bloquée par erreur.
+
+E. Viralité
+23. Les cartes Pinterest, Stories et listes partagées affichent « Liste faite avec ReelToBuild.com »,
+    avec un lien qui porte des UTM.
+24. Ajouter « Envoyer la liste par WhatsApp » et « Copier le lien » sur chaque liste.
+
+Étape 2 : quand je valide le rapport, implémente par lots dans cet ordre : A (mesure),
+B (langues), D (indexation), C (pages), E (viralité). Un commit par lot.
+Mets en place des redirections 301 si des URL changent, et ne casse aucune URL déjà indexée.
+Étape 3 : vérifie le rendu sur 3 pages (accueil, un guide, un projet) en simulant Googlebot
+depuis les États-Unis ET un visiteur français : même langue, bon hreflang, bon <html lang>.
+Mets à jour SEO_AUDIT.md avec « fait / reste à faire ».
+```
+
+**Hors code (à faire toi-même le J1) :** créer Google Search Console et Bing Webmaster Tools, y soumettre le sitemap, puis demander l'indexation des 20 pages les plus importantes.
