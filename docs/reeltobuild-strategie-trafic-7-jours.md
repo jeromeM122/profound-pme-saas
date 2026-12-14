@@ -526,3 +526,97 @@ LIVRABLES À CHAQUE PHASE
 - Ce qui reste à décider par moi (textes, photos, seuils).
 Commence par l'ÉTAPE 0 et arrête-toi après UX_AUDIT.md.
 ```
+
+## 11. Prompt design « éditorial chaleureux » pour Claude Code
+
+Référence : vidéo d'un site de cuisiniste (style seulement ; ne pas copier marque, textes ni photos). À appliquer avec le prompt UX de la section 10 : la section 10 décide quoi afficher, celle-ci décide comment c'est dessiné.
+
+```text
+REFONTE VISUELLE DE REELTOBUILD : STYLE « ÉDITORIAL CHALEUREUX », ORANGE DU LOGO EN ACCENT
+Je joins des captures d'un site de référence (cuisiniste). Reprends son LANGAGE VISUEL, pas son contenu :
+interdiction de copier sa marque, ses textes, ses photos ou son 3D. Tout le contenu reste celui de ReelToBuild.
+Ce prompt complète le prompt UX (quantités toujours chiffrées, budget seulement si ≥ 70 % des prix connus,
+provenance par ligne, tailles prêtes, accueil à 2 actions) : il en définit l'apparence. Toutes ses règles
+non négociables s'appliquent (/share?text=, share_target, CSP à nonce, Turnstile, aucune donnée inventée,
+pas de merge sans mon accord).
+
+0. AVANT DE CODER
+- Lis le logo et les couleurs actuelles dans le code ; relève l'hex exact de l'orange du logo.
+- Propose dans DESIGN_SYSTEM.md : tokens (couleurs, typo, rayons, ombres, espacements), composants, et
+  3 maquettes mobiles 390 px (accueil, page idée, onglet Liste) en HTML statique ou captures. ATTENDS MON ACCORD.
+
+1. CE QUE JE VEUX REPRENDRE DE LA RÉFÉRENCE
+- Fond clair très doux (blanc cassé légèrement froid/gris), beaucoup d'air, cartes arrondies (rayon 20–28 px),
+  ombres très légères, presque pas de bordures.
+- Hero = grande carte sombre et chaude (brun/espresso) avec photo plein cadre + dégradé, insérée avec marges
+  (pas pleine largeur), coins arrondis.
+- Titres en deux graisses sur deux lignes : 1re ligne fine, 2e ligne grasse
+  (ex. « Tu l'as enregistré. / **Maintenant, construis-le.** » ; « Ta liste, / **sans te tromper.** »).
+- Petits sur-titres en capitales espacées précédés d'un point d'accent (« • COMMENT ÇA MARCHE »).
+- Boutons pilule : principal plein, secondaire transparent ; flèche → à droite.
+- Rangée de « puces de confiance » sous le hero (icône + texte court).
+- Tuiles chiffres : une grande tuile sombre + deux petites claires (chiffres fins et grands).
+- Parcours en étapes « ÉTAPE 2 SUR 3 » avec barre de progression segmentée fine, « ← Retour » discret,
+  tuiles de choix sélectionnables (pastille/visuel + titre + sous-titre + coche en haut à droite).
+- Carte « Combien ça coûte ? » sombre : visuel, curseur (ex. largeur du mur), puces d'options,
+  GRANDE fourchette de prix, mention en petit, bouton pleine largeur.
+- Cartes d'inspiration photo avec titre en surimpression en bas à gauche et bouton « + » rond.
+- Frise « Comment ça marche » : pastilles numérotées reliées par une ligne courbe d'accent.
+- FAQ en accordéon avec « + » (titre type « Avant que tu demandes. »).
+- Barre d'action flottante en bas sur mobile (pilule : icône + « Importer ma vidéo → »), qui apparaît après
+  le hero et disparaît au-dessus du clavier et du footer.
+
+2. COULEURS (tokens CSS, mode clair ; prévoir le sombre plus tard)
+- --bg : blanc cassé doux ; --surface : blanc ; --ink : quasi-noir chaud ; --muted : gris chaud.
+- --espresso : brun très foncé chaud (hero, carte prix, tuile chiffre).
+- --accent : ORANGE DU LOGO. Usage : point des sur-titres, barre de progression, coches de sélection,
+  pastilles et ligne de la frise, curseur, liens, focus visibles, icône de la barre flottante, badge
+  « ✓ Vu dans la vidéo ». Pas de grands aplats orange.
+- --accent-ink : orange assombri pour tout TEXTE orange sur fond clair (contraste AA ≥ 4,5:1, à vérifier).
+- Bouton principal : sur fond sombre, pilule couleur « crème/beurre » chaude avec texte foncé (comme la
+  référence) ; sur fond clair, pilule --accent avec texte qui passe AA (sinon --accent-ink + texte blanc).
+  Montre-moi les deux options sur la maquette et je choisis.
+- Couleur de catégorie uniquement en petites pastilles, jamais en fond de section.
+
+3. TYPOGRAPHIE
+- Une seule famille sans-serif néo-grotesque (Inter ou Geist via next/font, auto-hébergée, subset latin,
+  display swap) en 300 / 400 / 600. Titres 32–40 px mobile, interlignage serré, léger crénage négatif.
+- Chiffres tabulaires pour quantités et prix.
+
+4. APPLICATION À REELTOBUILD
+- ACCUEIL : hero sombre avec une photo de projet DIY dont j'ai les droits (sinon emplacement marqué) ;
+  titre 2 graisses ; 2 actions (« Importer une vidéo TikTok ou Reel », « Coller un lien YouTube ou Pinterest ») ;
+  rangée d'icônes plateformes à la place des pastilles de finitions. Puces de confiance réelles uniquement :
+  « Gratuit · Sans compte · 6 pays · 28 enseignes · Vidéo supprimée après lecture ».
+  Tuiles chiffres : seulement des chiffres vrais lus en base (nb d'idées prêtes, 28 enseignes, 6 pays) ;
+  jamais de nombre d'utilisateurs. Puis cartes d'inspiration (idées à refaire), frise 3 étapes, FAQ, footer.
+- PAGE IDÉE / RÉSULTAT : photo du projet en carte arrondie (~1/3 d'écran) ; titre 2 graisses ;
+  ligne « ⏱ durée · niveau · 💶 budget » ; parcours en 3 étapes :
+  ÉTAPE 1 « Ta taille » (tuiles WC / Petite SDB / Chambre / Salon / Un mur / Mes mesures),
+  ÉTAPE 2 « Ce que tu as déjà » (Juste les matériaux / J'ai déjà des outils / Je pars de zéro),
+  ÉTAPE 3 « Ta liste » ; puis carte sombre « Combien ça coûte ? » avec curseur et fourchette
+  (affichée seulement si la règle des 70 % est remplie, sinon « Voir les prix par magasin »).
+  Les onglets Liste / Résumé à partager / Conseils restent accessibles ; Détail technique replié.
+- LISTE : cartes groupées par catégorie, lignes aérées (nom simple, quantité en gras à droite, icône de
+  provenance), bouton magasin en pilule ; mode magasin et cases « je l'ai déjà » conservés.
+- CONSEILS : « Le faire toi-même ou faire faire ? » en cartes avec pastilles d'alerte.
+
+5. MOUVEMENT
+- Transitions 150–250 ms (sélection de tuile, ouverture d'accordéon, mise à jour du prix en fondu des
+  chiffres). Respect de prefers-reduced-motion. Pas de parallaxe, pas de 3D, pas de librairie d'animation lourde.
+
+6. QUALITÉ
+- Mobile 390 px d'abord, puis 768 et 1280 (sur desktop : hero en 2 colonnes, largeur max ~1120 px).
+- AA partout (vérifier les textes sur photo : dégradé suffisant), cibles ≥ 44 px, focus visible orange.
+- Lighthouse mobile ≥ 90 perf et accessibilité ; LCP < 2,5 s (photo hero en priorité, AVIF/WebP, tailles
+  fixes) ; CLS < 0,1 ; pas de nouvelle dépendance UI lourde.
+- FR et US : mêmes composants, textes et unités locaux ; aucun texte codé en dur hors fichiers i18n.
+
+7. MÉTHODE
+- Branche dédiée ; commit 1 = tokens + typo (aucun changement de mise en page) ; puis un commit par
+  composant (bouton, puce, tuile de choix, carte sombre prix, carte inspiration, frise, FAQ, barre flottante),
+  puis un commit par page (accueil, page idée, liste).
+- Captures 390 px avant/après de chaque page en FR et US, Lighthouse avant/après, prévisualisation Vercel.
+- Pas de merge dans main sans mon accord.
+Commence par l'étape 0 et arrête-toi après DESIGN_SYSTEM.md + maquettes.
+```
