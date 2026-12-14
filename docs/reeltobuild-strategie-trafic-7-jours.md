@@ -388,3 +388,141 @@ Mets à jour SEO_AUDIT.md avec « fait / reste à faire ».
 ```
 
 **Hors code (à faire toi-même le J1) :** créer Google Search Console et Bing Webmaster Tools, y soumettre le sitemap, puis demander l'indexation des 20 pages les plus importantes.
+
+## 10. Prompt UX et conversion « référence DIY » pour Claude Code
+
+Synthèse de 4 analyses (Claude, Gemini, Perplexity, ChatGPT) confrontées au site en ligne (14/12/2026).
+Points écartés car déjà en place : partage direct (Android share_target et raccourci iPhone), envoi WhatsApp, mode magasin, export PDF/CSV.
+Point écarté car irréaliste aujourd'hui : un test A/B (16 humains par semaine, aucun résultat significatif avant des mois).
+
+```text
+RÔLE
+Tu es lead produit + designer UX mobile + dev Next.js senior sur ReelToBuild (reeltobuild.com).
+Objectif : qu'un visiteur venu de Pinterest/TikTok/Instagram sur mobile obtienne une liste qu'il
+comprend, en laquelle il a confiance et qu'il a envie d'acheter, en moins de 60 secondes.
+Cible : couple 25-40 ans, débutant, inspiré par une photo, peur de se tromper, de trop dépenser,
+de retourner 3 fois au magasin. Il arrive avec un cerveau « déco », pas « métreur ».
+Principe directeur : d'abord rassurer (budget, faisabilité, quantités), ensuite détailler (technique repliée).
+Slogan de travail : « Tu l'as enregistré. Maintenant, construis-le. » / EN « Stop saving projects. Start building them. »
+
+ÉTAPE 0 — AUDIT AVANT DE TOUCHER AU CODE (livrer UX_AUDIT.md, ne rien modifier)
+- Cartographie : accueil, page idée (/idees/[id]), onglets Projet/Liste/Fiche/Conseils, résultat d'analyse,
+  exemple « Voir un exemple en 1 seconde », /raccourci, /a-propos, composants partagés, i18n, calcul des quantités,
+  source des prix, tracking /admin.
+- Captures 390 px (Playwright) en FR et en US de : accueil (1er écran + page entière), /idees/944348615647281662
+  (chaque onglet), un résultat d'analyse YouTube. Mesurer la hauteur en écrans de chaque page.
+- Inventaire des écarts constatés (à confirmer dans le code) :
+  a) Quantités affichées « – bidon / – pot / – boîte » + badge « à vérifier » sur chaque ligne + bandeau
+     « 19 quantités à vérifier » alors qu'une pièce par défaut existe.
+  b) Accueil : ~3 500 mots, exemple peinture déplié avec jargon (RAL 9001, EN 166, couverture m²/L, formules,
+     statuts Estimated/Validated, « incohérence détectée »).
+  c) Unités mélangées (sqft, lb, gal, yd visibles côté FR ; m² côté US) et libellés mal traduits.
+  d) Promesse « Lien YouTube, TikTok, Insta… » alors que les liens TikTok/Reels ne fonctionnent pas (import vidéo seulement).
+  e) Aucune fourchette de budget ; idées sans photo forte ni titre clair (« 33 items ») ; image du projet en vignette.
+  f) Niveaux « Débutant 44 / Expert 36 / L'essentiel 16 » incompris ; « Fiche » obscur ; 5 boutons de partage.
+  g) Aucun signe de confiance (qui est derrière, mention d'affiliation seulement en bas de page).
+- Pour chaque point : fichier(s) concerné(s), cause, correctif proposé, risque. Puis ATTENDS MON ACCORD.
+
+RÈGLES NON NÉGOCIABLES (à vérifier à chaque phase)
+1. Ne jamais casser : /share?text= (raccourcis iPhone installés), /share-target et share_target du manifest,
+   les URLs existantes (SEO), la CSP stricte à nonce, Turnstile, les headers de sécurité, « gratuit, sans compte ».
+2. Aucune donnée inventée : pas de faux témoignages, faux compteurs, fausses notes, faux prix. Un chiffre
+   d'usage n'apparaît que s'il vient de la base et dépasse un seuil que je fixe. Sinon, rien.
+3. Budget : jamais un chiffre sans source. Calcul = Σ(quantité × prix connu). Afficher une fourchette
+   seulement si ≥ 70 % des articles (en valeur estimée) ont un prix ; sinon « Budget : voir les prix ».
+4. Honnêteté sans anxiété : garder les hypothèses (c'est notre différence), mais en langage de copain,
+   repliées, et n'alerter que sur ce qui est vraiment incertain.
+5. Une seule langue et un seul système d'unités par région (FR/EU : métrique ; US : impérial), y compris
+   dans les specs, catégories, unités de conditionnement et textes générés. Test automatisé qui échoue si
+   « sqft|gal|lb|yd|in\b » apparaît dans le rendu FR (et l'inverse pour les unités métriques côté US quand une
+   conversion existe).
+6. Mobile d'abord (390 px), pouce, contrastes AA, cibles ≥ 44 px, focus visibles, aria corrects.
+7. Performance : LCP mobile < 2,5 s, CLS < 0,1, pas de nouvelle dépendance lourde ; images next/image,
+   dimensions fixes, lazy hors écran.
+8. Ne rien supprimer de fonctionnel : déplacer, replier, renommer. La structure en onglets, la liste groupée
+   repliable, Aperçu/Détail technique, Conseils, mode magasin, cases « je l'ai déjà », niveaux, export PDF/CSV restent.
+9. Branche dédiée, un commit par point, prévisualisation Vercel, captures avant/après. Pas de merge dans main
+   sans mon accord explicite.
+
+PHASE 1 — LA PROMESSE TENUE (priorité absolue)
+1.1 Quantités toujours chiffrées : calcul immédiat avec une taille par défaut cohérente avec le projet.
+    En tête de liste : « Calculé pour un WC standard (1,6 m²) · Ajuster ». Plus jamais « – unité » sans nombre.
+    Si une quantité est vraiment incalculable : donner une valeur prudente + « environ ».
+1.2 Provenance discrète par ligne (signature ReelToBuild) : icône + infobulle au toucher
+    « Vu dans la vidéo » / « Calculé pour ton projet » / « À confirmer » (ce dernier réservé aux cas réels,
+    avec la raison en une phrase et ce qu'il faut vérifier). Une ligne de synthèse :
+    « Lu dans la vidéo : 8 · Calculé pour toi : 11 ». Supprimer le bandeau orange et les badges en série.
+1.3 Tailles prêtes au lieu du formulaire : puces « WC (1–2 m²) · Petite SDB (4 m²) · Chambre (10–12 m²) ·
+    Salon (20 m²) · Un mur (3 × 2,5 m) · Mes mesures ». Adapter les puces au type de projet (mur, meuble :
+    largeur/hauteur). Recalcul instantané côté client.
+1.4 Hypothèses en langage humain, repliées : « On a compté 2 couches (le standard pour un beau rendu).
+    Passe à 3 si ton mur est foncé. » Formules, couvertures, statuts de validation → accordéon fermé
+    « Détail du calcul ».
+
+PHASE 2 — LE PREMIER ÉCRAN DE LA PAGE IDÉE / RÉSULTAT (ce que voit le couple sans scroller)
+Ordre : photo du projet (~1/3 d'écran, recadrée) → titre clair → ligne de réassurance
+« ⏱ 1 week-end · Niveau débutant · 💶 120–180 € » → puces de taille → bouton « Voir ma liste (16 articles) ».
+2.1 Budget estimé (règle 3), avec « estimation · prix réels chez les enseignes » et le détail par magasin
+    dans l'onglet Liste.
+2.2 Faisabilité : durée et niveau issus des données existantes ; un lien « Le faire toi-même ou faire faire ? »
+    reprenant la première alerte de Conseils (ex. « Appelle un pro si le mur est humide »).
+2.3 Liste par défaut = « Juste les matériaux » ; séparer visuellement « À acheter » et
+    « À sortir du placard » (outils, avec « je l'ai déjà »). Renommer les niveaux :
+    « Juste les matériaux (16) · J'ai déjà des outils (36) · Je pars de zéro (44) », avec une ligne d'aide.
+2.4 Le niveau débutant garde sa marge de sécurité (+15 %) et le dit : « +15 % pour les chutes, tu ne seras pas
+    à court dimanche ».
+2.5 « Fiche » → « Résumé à partager ». Partage : 2 boutons visibles « Envoyer à mon/ma partenaire »
+    (WhatsApp, puis SMS/Web Share) et « Plus » (copier, Story/Reel/Pin, visuel Pinterest).
+2.6 Mention d'affiliation tôt et simple, près du premier lien magasin :
+    « Certains liens nous rapportent une petite commission, sans changer ton prix. »
+Cible : la page idée tient en ≤ 2 écrans en Aperçu ; la liste démarre avant 1,5 écran.
+
+PHASE 3 — L'ACCUEIL QUI DONNE ENVIE D'ESSAYER
+3.1 Au-dessus de la ligne de flottaison, uniquement : titre émotionnel + sous-titre
+    (« Colle ton tuto déco ou brico, obtiens ta liste de courses chiffrée ») + DEUX actions sans ambiguïté :
+    « Coller un lien YouTube ou Pinterest » et « Importer une vidéo TikTok ou Reel » (+ aide d'une ligne :
+    « Sur TikTok : Partager → Enregistrer la vidéo, puis importe-la ici »). Icônes des 4 plateformes.
+    « Gratuit · Sans compte · Vidéo supprimée après lecture ».
+    Supprimer toute mention suggérant que les liens TikTok/Instagram fonctionnent tant que ce n'est pas vrai.
+3.2 Bouton secondaire « Voir un exemple en 1 seconde » → ouvre un projet coup de cœur (tête de lit ou mur en
+    tasseaux) avec un curseur de largeur : le nombre de tasseaux et le budget bougent en direct. C'est la démo.
+3.3 Remplacer la fiche peinture dépliée par 3 cartes visuelles « photo du résultat → liste » :
+    photo, titre clair, durée, niveau, budget (si règle 3 OK), bouton « Tester avec mes dimensions ».
+    Toute la technique de l'exemple passe derrière « Détail du calcul ».
+3.4 « Comment ça marche » en 3 pictos : Colle ton inspiration → On repère les matériaux →
+    Ajuste et achète.
+3.5 Bloc « Qui est derrière ReelToBuild » : 2 phrases + photo (TEXTE ET PHOTO FOURNIS PAR MOI, laisser un
+    emplacement clairement marqué en attendant), aussi sur /a-propos.
+3.6 Réduire l'accueil d'au moins 50 % en hauteur sans perdre de contenu indexable utile (déplacer vers
+    les pages idées / guides, avec liens internes).
+3.7 Si l'utilisateur colle un lien TikTok/Instagram : message immédiat et bienveillant
+    « Les liens TikTok ne passent pas encore. Enregistre la vidéo et importe-la ici » + bouton d'import.
+
+PHASE 4 — DEVENIR LA RÉFÉRENCE DIY (contenu et SEO, sans réseau social ni compte)
+4.1 Chaque carte et page idée a : vraie image (droits vérifiés, attribution source), titre en langage
+    courant, budget, durée, niveau. Jamais « 33 items » comme titre.
+4.2 Pages « calculateur » indexables par besoin réel, alimentées par le moteur existant :
+    « Combien de peinture pour une chambre de 12 m² », « Combien de tasseaux pour un mur de 3 m »,
+    « Quantité de carrelage + colle + joint pour 4 m² »… FR et EN, unités locales, liens vers idées liées.
+4.3 Données structurées (HowTo/ItemList/BreadcrumbList), hreflang, <html lang> correct, titres/metas uniques,
+    maillage interne idées ↔ calculateurs ↔ guides. Mettre à jour le sitemap.
+4.4 Visuel Pinterest auto enrichi : photo, budget, matériaux clés, « Liste complète sur reeltobuild.com ».
+4.5 NE PAS faire maintenant : compte obligatoire, réseau social, chatbot omniprésent, gestion de chantier,
+    devis pro, comparateur de prix temps réel.
+
+PHASE 5 — MESURE (avant de juger quoi que ce soit)
+5.1 Événements dans le tracking /admin existant (hors bots, hors mes appareils) :
+    home_view, import_start (lien|vidéo|photo), unsupported_link, analysis_success/fail, example_open,
+    size_preset_selected, list_view, level_changed, share (canal), store_click (enseigne), pdf_export.
+5.2 Entonnoir dans /admin : visite → import ou exemple → liste obtenue → taille ajustée → partage ou clic
+    magasin, par source et par pays, avec comparaison période avant/après chaque phase.
+5.3 KPI principal : % de visiteurs humains qui obtiennent une liste exploitable. Pas de test A/B tant que le
+    trafic est < 1 000 humains/semaine : comparaison avant/après + 5 tests utilisateurs filmés (je les organise).
+
+LIVRABLES À CHAQUE PHASE
+- Captures 390 px avant/après (FR et US), hauteur en écrans avant/après.
+- Liste des fichiers modifiés, tests ajoutés (unités par région, quantités jamais vides, budget masqué si
+  couverture < 70 %, /share?text= toujours en 303 vers /?text=), Lighthouse mobile avant/après.
+- Ce qui reste à décider par moi (textes, photos, seuils).
+Commence par l'ÉTAPE 0 et arrête-toi après UX_AUDIT.md.
+```
