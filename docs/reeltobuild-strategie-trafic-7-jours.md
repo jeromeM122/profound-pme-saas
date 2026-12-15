@@ -712,3 +712,14 @@ LIVRABLES
 - Ce qui reste à décider par moi : textes DM, durée des liens, liste blanche initiale, règle d'affichage des liens.
 Commence par l'étape 0 et arrête-toi après CREATORS_PLAN.md.
 ```
+
+## 13. Stratégie créateurs : obtenir un lien en profil ou en commentaire
+
+Résumé (détail dans la conversation du 15/12/2026) :
+- Commencer par YouTube (lien cliquable en description et en commentaire épinglé, lien lu par l'outil), puis Pinterest, puis TikTok/Instagram (liens non cliquables en commentaire : viser la page de liens en bio).
+- Cible : 5 000 à 50 000 abonnés, projets avec matériel, commentaires pleins de « what did you use ? ».
+- Préparer avant d'écrire : liste générée, relue, références exactes reprises de la description, quantités affichées, lien créateur prêt.
+- Demande unique et petite : épingler un commentaire (YouTube) ou ajouter une ligne à sa page de liens (TikTok/Instagram).
+- Contrepartie réelle : ses liens affiliés en premier pour son pays, crédit et lien vers sa vidéo, épingle Pinterest de son projet, vraies stats à J+7.
+- Cadence : 5 messages personnalisés par jour, relance à J+4, dernière à J+10, puis stop.
+- Interdits : poster son lien dans ses commentaires sans accord, faux chiffres, promesse de trafic.
