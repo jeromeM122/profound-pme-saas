@@ -620,3 +620,95 @@ pas de merge sans mon accord).
 - Pas de merge dans main sans mon accord.
 Commence par l'étape 0 et arrête-toi après DESIGN_SYSTEM.md + maquettes.
 ```
+
+## 12. Prompt espace créateurs pour Claude Code
+
+```text
+ESPACE CRÉATEURS REELTOBUILD
+Objectif : quand je sollicite un créateur DIY, je génère sa liste à partir de sa vidéo, je lui envoie un lien
+privé, il corrige les références et ajoute ses propres liens (affiliés ou non), et la liste publique le crédite.
+Branche dédiée, maquettes 390 px d'abord, un commit par partie, prévisualisation Vercel, pas de merge sans mon accord.
+Règles inchangées : /share?text= et share_target intacts, CSP à nonce, Turnstile, en-têtes de sécurité,
+aucune donnée inventée, FR et US (textes i18n, unités locales).
+
+0. AVANT DE CODER
+- Lis le modèle de données des listes/articles, le pipeline d'analyse, /admin et le système de liens magasins.
+- Livre CREATORS_PLAN.md : schéma de données, routes, écrans (maquettes 390 px), points de risque. ATTENDS MON ACCORD.
+
+A. /admin/createurs (admin seulement)
+- CRUD créateur : handle (validé : lettres, chiffres, _ et . ; stocké sans @), plateforme (YouTube, TikTok,
+  Instagram, Pinterest), pays, contact facultatif, notes, photo (upload manuel uniquement + case « accord du
+  créateur »), réglage « publication directe » (off par défaut).
+- Lien de profil construit automatiquement (youtube.com/@handle, tiktok.com/@handle, instagram.com/handle,
+  pinterest.com/handle).
+- « Ajouter une vidéo » :
+  • YouTube / Pinterest : URL analysée par le pipeline actuel ; pour YouTube, option de choisir parmi les
+    dernières vidéos de la chaîne via l'API YouTube Data officielle (clé en variable d'env, jamais côté client).
+  • TikTok / Instagram : identification uniquement, AUCUN flux ni scraping des vidéos du compte.
+    URL de la vidéo d'origine stockée pour le crédit (jamais téléchargée par le serveur), puis UPLOAD du
+    fichier vidéo pour l'analyse (pipeline actuel, vidéo supprimée après lecture).
+    TikTok uniquement : préremplir handle et titre via l'oEmbed public officiel
+    (https://www.tiktok.com/oembed?url=...), appel côté serveur ; si échec, saisie manuelle.
+- Génération via le pipeline existant → liste rattachée au créateur, état « brouillon », éditable par moi
+  (marque, référence, couleur/finition, URL produit, source_ref, note), historique et annulation.
+- « Créer le lien créateur » : token aléatoire ≥ 128 bits stocké haché, lié à UNE liste, expiration 30 j
+  (modifiable), révocable, régénérable. Bouton « Copier le message DM » (modèles EN et FR modifiables, lien inclus).
+- Vue par créateur : listes, états (brouillon / envoyée / modifiée / publiée), liens actifs, propositions en
+  attente, stats réelles hors bots (vues, clics par lien), historique.
+
+B. /creator/[token] (sans compte, noindex, Turnstile, rate limit)
+- Affiche la liste du créateur. Par article : marque, référence exacte, couleur/finition, URL produit,
+  URL du créateur (affiliée ou non, magasin enregistré ou pas), « je n'ai pas utilisé cet article », commentaire.
+- « Ajouter un article oublié » : nom, catégorie, spec ; la quantité est calculée par notre moteur si possible,
+  sinon marquée « à confirmer » pour moi.
+- Interdit : modifier les quantités, le titre, d'autres listes ou tout autre champ. Texte brut, longueurs limitées.
+- Enregistrement : « publication directe » off → propositions dans une file /admin (Valider / Refuser / Modifier) ;
+  on → publié immédiatement, avec historique et annulation. Message de confirmation clair au créateur.
+- Interface en anglais ou français selon le créateur, mobile d'abord.
+
+C. RÉFÉRENCES : EXACT vs ÉQUIVALENT
+- Champ source_ref par article : equivalent (défaut) | exact_visible | exact_spoken | exact_description |
+  creator_confirmed. « exact_* » seulement avec une preuve stockée (horodatage, extrait de transcription ou
+  de description). creator_confirmed seulement après validation (ou publication directe autorisée).
+- Badges publics : « ✓ Confirmé par @handle », « Vu dans la vidéo » (preuve au toucher), « Équivalent conseillé ».
+- Phrase en tête : « Les marques exactes ne sont pas toujours visibles : on te propose des équivalents qui font
+  le même travail. »
+
+D. SÉCURITÉ DES LIENS CRÉATEUR
+- https obligatoire ; résolution côté serveur des redirections (max 5, timeout court) pour connaître le domaine
+  final ; refuser IP, ports non standard, javascript:, data:, et toute URL vers nos propres routes admin.
+- Domaine final dans la liste blanche (nos enseignes + domaines validés, ex. amazon.*, liketk.it, shopltk.com)
+  → accepté. Domaine inconnu → en attente de ma validation, MÊME en publication directe ; une fois validé,
+  ajouté à la liste blanche.
+- Rendu : rel="sponsored nofollow noopener", target _blank, domaine affiché à côté du bouton.
+- Revérification périodique (lien mort ou domaine final changé → masqué + alerte dans /admin).
+
+E. PAGE PUBLIQUE DE LA LISTE CRÉATEUR
+- En-tête « Liste de @handle » + lien vers sa vidéo d'origine + lien vers son profil + photo si accord.
+- Visiteur du même pays que le créateur : bouton principal = lien du créateur (« Acheté par @handle ici »),
+  nos enseignes en secondaire. Autre pays : nos enseignes localisées en principal ; lien créateur masqué
+  (ou secondaire si la même marketplace existe dans le pays du visiteur).
+- Mention visible près des boutons : « @handle et ReelToBuild peuvent toucher une commission sur certains liens,
+  sans changer ton prix. »
+- Tant qu'aucune référence n'est confirmée : « Liste basée sur la vidéo de @handle. @handle n'est pas affilié à
+  ReelToBuild et ne recommande pas forcément les produits listés. »
+- Quantités recalculées pour la pièce du visiteur (tailles prêtes) ; design et composants existants réutilisés.
+- Indexable (titre, meta, données structurées) seulement une fois publiée ; noindex en brouillon.
+
+F. MESURE
+- Événements hors bots : creator_list_view, creator_link_click (handle, domaine), store_click, share.
+- Dans /admin, par créateur : vues, clics sur ses liens, clics sur nos enseignes, par pays et par période,
+  pour que je puisse lui envoyer ses vrais chiffres.
+
+G. TESTS
+- Token expiré/révoqué refusé ; impossible d'éditer une autre liste, le titre ou les quantités ; lien raccourci
+  résolu ; domaine inconnu jamais publié sans validation ; rel sponsored présent ; logique pays créateur/visiteur ;
+  badge « Confirmé » absent tant que non validé ; aucun appel serveur à TikTok/Instagram hormis l'oEmbed TikTok ;
+  stats hors bots ; /share?text= toujours en 303 vers /?text=.
+
+LIVRABLES
+- Captures 390 px : /admin/createurs, ajout de vidéo, /creator/[token], file de validation, page publique FR et US.
+- Fichiers modifiés, migrations, variables d'environnement ajoutées (noms seulement).
+- Ce qui reste à décider par moi : textes DM, durée des liens, liste blanche initiale, règle d'affichage des liens.
+Commence par l'étape 0 et arrête-toi après CREATORS_PLAN.md.
+```
